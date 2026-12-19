@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 import os
 from glob import glob
 import query
+from openai import OpenAI
 
 #openai api키 가져오기
 load_dotenv()
@@ -35,25 +36,30 @@ class TextData(BaseModel):
 def qu(question: TextData):
     conn = get_db_connection()
     cur = conn.cursor()
+    client = OpenAI(api_key=api_key)
+    model_id = "text-embedding-ada-002"
 
-    query = """
-    WITH pgv AS (
-        SELECT embedding
+    # 1. 질문 벡터화 (리스트 형태로 꺼냄)
+    question_em = client.embeddings.create(input=question.question, model=model_id)
+    vec = question_em.data[0].embedding
+    # 2. pgvector <=> 연산자로 가장 비슷한 top5 조회
+    # 아래 테이블명(documents), 내용 컬럼(content), 벡터 컬럼(embedding)은 본인 DB에 맞게 수정
+    cur.execute(
+        """
+        SELECT no, chunk_content
         FROM chunk_table
-        WHERE title LIKE %s
-        LIMIT 1
+        ORDER BY embedding <=> %s::vector
+        LIMIT 5
+        """,
+        (vec,),
     )
-    SELECT title, chunk_content
-    FROM chunk_table
-    WHERE embedding <-> (SELECT embedding FROM pgv) < 0.3;
-    """
-    question = (f"%{question.question}%",)
-    cur.execute(query, question)
     result = cur.fetchall()
-    contents = []
-    for i in result:
-        contents.append(i[1])
-    return contents
+    response = client.responses.create(model="gpt-6.3-astra", input=[{"role": "user", "content": f"{question.question}"},
+        {"role": "user", "content": f"[질문]\n{result}"},])
+    cur.close()
+    conn.close()
+    return response
+
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", reload=True)
