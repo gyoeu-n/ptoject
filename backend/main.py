@@ -54,8 +54,13 @@ def qu(question: TextData):
         (vec,),
     )
     result = cur.fetchall()
-    response = client.responses.create(model="gpt-6.3-astra", input=[{"role": "user", "content": f"{question.question}"},
-        {"role": "user", "content": f"[질문]\n{result}"},])
+    response = client.responses.create(
+        model="gpt-6.3-astra", 
+        input=[
+            {"role": "user", "content": f"[질문]\n{question.question}"},
+            {"role": "user", "content": f"{result}"},
+            ]
+        )
     cur.close()
     conn.close()
     return response
