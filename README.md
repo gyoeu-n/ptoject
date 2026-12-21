@@ -1,4 +1,4 @@
-# Q-A_project
+# SecurityMonitoringAIAgent
 # 파일 아키텍쳐
 ```
 📂 project/
@@ -15,4 +15,10 @@
  │   ├── database.py     # CREATE, INSERT INTO같은 쿼리문을 모아놓은 파일
  ├─ main.py                #FastAPI 실행만을 위해 존재
 
+```
+# 실행 방법
+```bash
+python -m venv .venv
+source .venv/Scripts/activate
+pip install -r requiremets.txt
 ```
